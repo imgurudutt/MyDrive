@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>UPI Payment Portal</title>
+    <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+
+        .header {
+            background: #2c3e50;
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 28px;
+            margin-bottom: 10px;
+        }
+
+        .form-container {
+            padding: 30px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #2c3e50;
+        }
+
+        input, select {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e1e8ed;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+        }
+
+        input:focus, select:focus {
+            outline: none;
+            border-color: #3498db;
+        }
+
+        .btn {
+            background: #3498db;
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            width: 100%;
+            transition: background 0.3s;
+        }
+
+        .btn:hover {
+            background: #2980b9;
+        }
+
+        .btn:disabled {
+            background: #bdc3c7;
+            cursor: not-allowed;
+        }
+
+        .account-buttons {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .account-btn {
+            flex: 1;
+            padding: 15px;
+            text-align: center;
+            background: #f8f9fa;
+            border: 2px solid #e1e8ed;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .account-btn.active {
+            background: #3498db;
+            color: white;
+            border-color: #3498db;
+        }
+
+        .account-btn:hover {
+            border-color: #3498db;
+        }
+
+        .qr-container {
+            text-align: center;
+            padding: 30px;
+            display: none;
+        }
+
+        #qrcode {
+            margin: 20px auto;
+            padding: 20px;
+            background: white;
+            border-radius: 10px;
+            display: inline-block;
+        }
+
+        .user-details {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            border-left: 4px solid #3498db;
+        }
+
+        .detail-row {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 10px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid #e1e8ed;
+        }
+
+        .detail-row:last-child {
+            margin-bottom: 0;
+            border-bottom: none;
+        }
+
+        .error {
+            background: #e74c3c;
+            color: white;
+            padding: 10px;
+            border-radius: 5px;
+            margin-bottom: 20px;
+            text-align: center;
+            display: none;
+        }
+
+        .account-info {
+            background: #e8f4fd;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            border-left: 4px solid #3498db;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>UPI Payment Portal</h1>
+            <p>Enter your admission number to proceed with payment</p>
+        </div>
+
+        <div class="form-container">
+            <div class="error" id="errorMessage"></div>
+            
+            <div class="form-group">
+                <label for="admissionNumber">Admission Number *</label>
+                <input 
+                    type="text" 
+                    id="admissionNumber" 
+                    placeholder="Enter your admission number"
+                    autocomplete="off"
+                >
+            </div>
+
+            <button class="btn" onclick="fetchUserDetails()" id="fetchBtn">
+                Fetch Details
+            </button>
+
+            <div id="userDetails" class="user-details" style="display: none;">
+                <div class="detail-row">
+                    <span><strong>Name:</strong></span>
+                    <span id="userName">-</span>
+                </div>
+                <div class="detail-row">
+                    <span><strong>Mobile:</strong></span>
+                    <span id="userMobile">-</span>
+                </div>
+                <div class="detail-row">
+                    <span><strong>Section:</strong></span>
+                    <span id="userSection">-</span>
+                </div>
+                <div class="detail-row">
+                    <span><strong>Sub Section:</strong></span>
+                    <span id="userSubSection">-</span>
+                </div>
+            </div>
+
+            <div id="accountSelection" style="display: none;">
+                <div class="form-group">
+                    <label>Select Account Type</label>
+                    <div class="account-buttons">
+                        <div class="account-btn" onclick="selectAccount('Account1')" id="account1Btn">
+                            <strong>Account 1</strong>
+                        </div>
+                        <div class="account-btn" onclick="selectAccount('Account2')" id="account2Btn">
+                            <strong>Account 2</strong>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="account-info" id="accountInfo" style="display: none;">
+                    <div class="detail-row">
+                        <span><strong>Selected Account:</strong></span>
+                        <span id="selectedAccount">-</span>
+                    </div>
+                    <div class="detail-row">
+                        <span><strong>Base Amount:</strong></span>
+                        <span id="baseAmount">-</span>
+                    </div>
+                    <div class="detail-row">
+                        <span><strong>Total Amount:</strong></span>
+                        <span id="dynamicAmount">-</span>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="amount">Final Amount (₹)</label>
+                    <input 
+                        type="number" 
+                        id="amount" 
+                        placeholder="Enter final amount"
+                        min="1"
+                    >
+                </div>
+
+                <button class="btn" onclick="generateQRCode()" id="generateBtn" disabled>
+                    Generate UPI QR Code
+                </button>
+            </div>
+        </div>
+
+        <div class="qr-container" id="qrContainer">
+            <h3>Scan to Pay</h3>
+            <div id="qrcode"></div>
+            <p>Scan this QR code with any UPI app to complete payment</p>
+            <div class="account-info">
+                <div class="detail-row">
+                    <span><strong>Account:</strong></span>
+                    <span id="qrAccount">-</span>
+                </div>
+                <div class="detail-row">
+                    <span><strong>Amount:</strong></span>
+                    <span id="qrAmount">-</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Configuration - UPDATE Google Script URL after deployment
+        const CONFIG = {
+            GOOGLE_SCRIPT_URL: 'https://script.google.com/macros/s/AKfycbxWALrlVMgjDXYMecnYbRBoYEsgc20TH5qqZju1uFjh7J4IWMIfw6su2ceYJ_LAGpMs/exec',
+            UPI_IDS: {
+                'Account1': 'college.fees@ybl',
+                'Account2': 'college.fees2@ybl'
+            }
+        };
+
+        let currentUserData = null;
+        let selectedAccountType = null;
+        let amountMatrix = {};
+
+        function showError(message) {
+            const errorDiv = document.getElementById('errorMessage');
+            errorDiv.textContent = message;
+            errorDiv.style.display = 'block';
+            setTimeout(() => {
+                errorDiv.style.display = 'none';
+            }, 5000);
+        }
+
+        async function fetchUserDetails() {
+            const admissionNumber = document.getElementById('admissionNumber').value.trim();
+            const fetchBtn = document.getElementById('fetchBtn');
+            
+            if (!admissionNumber) {
+                showError('Please enter admission number');
+                return;
+            }
+
+            fetchBtn.textContent = 'Fetching...';
+            fetchBtn.disabled = true;
+
+            try {
+                const [userData, matrixData] = await Promise.all([
+                    fetchUserFromSheet(admissionNumber),
+                    fetchAmountMatrix()
+                ]);
+                
+                if (userData) {
+                    currentUserData = userData;
+                    amountMatrix = matrixData;
+                    displayUserDetails(userData);
+                    showAccountSelection();
+                } else {
+                    showError('User not found. Please check admission number.');
+                }
+            } catch (error) {
+                showError('Error fetching data: ' + error.message);
+            } finally {
+                fetchBtn.textContent = 'Fetch Details';
+                fetchBtn.disabled = false;
+            }
+        }
+
+        async function fetchUserFromSheet(admissionNumber) {
+            try {
+                const response = await fetch(`${CONFIG.GOOGLE_SCRIPT_URL}?action=getUser&admissionNumber=${admissionNumber}`);
+                const data = await response.json();
+                return data.error ? null : data;
+            } catch (error) {
+                console.error('Error fetching user:', error);
+                return null;
+            }
+        }
+
+        async function fetchAmountMatrix() {
+            try {
+                const response = await fetch(`${CONFIG.GOOGLE_SCRIPT_URL}?action=getAmountMatrix`);
+                const data = await response.json();
+                return data.error ? {} : data;
+            } catch (error) {
+                console.error('Error fetching amount matrix:', error);
+                return {};
+            }
+        }
+
+        function displayUserDetails(userData) {
+            document.getElementById('userName').textContent = userData.name;
+            document.getElementById('userMobile').textContent = userData.mobile;
+            document.getElementById('userSection').textContent = userData.section;
+            document.getElementById('userSubSection').textContent = userData.subSection;
+            
+            document.getElementById('userDetails').style.display = 'block';
+        }
+
+        function showAccountSelection() {
+            document.getElementById('accountSelection').style.display = 'block';
+            resetAccountSelection();
+        }
+
+        function selectAccount(accountType) {
+            selectedAccountType = accountType;
+            
+            document.getElementById('account1Btn').classList.remove('active');
+            document.getElementById('account2Btn').classList.remove('active');
+            document.getElementById(accountType.toLowerCase() + 'Btn').classList.add('active');
+            
+            calculateAmount(accountType);
+        }
+
+        function calculateAmount(accountType) {
+            if (!currentUserData || !amountMatrix) return;
+            
+            const section = currentUserData.section;
+            const baseAmount = amountMatrix[section]?.[accountType];
+            
+            if (baseAmount) {
+                document.getElementById('selectedAccount').textContent = accountType;
+                document.getElementById('baseAmount').textContent = '₹' + baseAmount;
+                document.getElementById('dynamicAmount').textContent = '₹' + baseAmount;
+                
+                document.getElementById('amount').value = baseAmount;
+                
+                document.getElementById('accountInfo').style.display = 'block';
+                
+                document.getElementById('generateBtn').disabled = false;
+            } else {
+                showError('Amount not configured for this section and account type');
+            }
+        }
+
+        function resetAccountSelection() {
+            selectedAccountType = null;
+            document.getElementById('account1Btn').classList.remove('active');
+            document.getElementById('account2Btn').classList.remove('active');
+            document.getElementById('accountInfo').style.display = 'none';
+            document.getElementById('generateBtn').disabled = true;
+        }
+
+        function generateQRCode() {
+            const amount = document.getElementById('amount').value;
+            
+            if (!amount || amount <= 0) {
+                showError('Please enter a valid amount');
+                return;
+            }
+
+            if (!selectedAccountType) {
+                showError('Please select an account type');
+                return;
+            }
+
+            const upiId = CONFIG.UPI_IDS[selectedAccountType];
+            const name = currentUserData.name;
+            
+            const upiUrl = `upi://pay?pa=${upiId}&pn=${encodeURIComponent(name)}&am=${amount}&cu=INR&tn=Payment for ${name} - ${selectedAccountType}`;
+
+            const qrContainer = document.getElementById('qrcode');
+            qrContainer.innerHTML = '';
+            
+            QRCode.toCanvas(qrContainer, upiUrl, { width: 200 }, function(error) {
+                if (error) {
+                    showError('Error generating QR code: ' + error);
+                    return;
+                }
+                
+                document.getElementById('qrAccount').textContent = selectedAccountType;
+                document.getElementById('qrAmount').textContent = '₹' + amount;
+                
+                document.getElementById('qrContainer').style.display = 'block';
+                
+                document.getElementById('qrContainer').scrollIntoView({ 
+                    behavior: 'smooth' 
+                });
+            });
+        }
+
+        document.getElementById('admissionNumber').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                fetchUserDetails();
+            }
+        });
+
+        document.getElementById('amount').addEventListener('input', function() {
+            const amount = this.value;
+            const generateBtn = document.getElementById('generateBtn');
+            generateBtn.disabled = !amount || amount <= 0 || !selectedAccountType;
+        });
+    </script>
+</body>
+</html>
